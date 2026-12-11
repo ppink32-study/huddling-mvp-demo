@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { recordDay, weekOf } from "@/lib/day";
+import TimerCard from "./components/TimerCard";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const recordButton = "rounded-lg border border-black px-4 py-3 text-center font-semibold";
@@ -14,10 +15,7 @@ export default function Home() {
     <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
       <h1 className="text-xl font-bold">Mealu</h1>
 
-      <section className="rounded-lg border border-gray-400 p-4">
-        <h2 className="font-semibold">타이머</h2>
-        <p>준비 중</p>
-      </section>
+      <TimerCard />
 
       <div className="grid grid-cols-2 gap-3">
         <Link href="/meal" className={recordButton}>
