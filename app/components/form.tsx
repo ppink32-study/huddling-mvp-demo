@@ -2,7 +2,7 @@
 
 import { Fragment, useLayoutEffect, useState } from "react";
 
-export const primaryButton = "rounded-xl bg-[#5f755f] px-4 py-3 text-center font-semibold text-white disabled:opacity-40";
+export const primaryButton = "rounded-xl bg-brand px-4 py-3 text-center font-semibold text-white disabled:opacity-40";
 export const secondaryButton = "rounded-xl border border-gray-300 px-4 py-3 text-center disabled:opacity-40";
 
 /** 눌러서 고르는 선택지 */
@@ -17,7 +17,7 @@ export function Chips({ options, selected, onToggle }: { options: string[]; sele
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(option)}
-            className={`rounded-full border px-4 py-2 ${on ? "border-[#5f755f] bg-[#5f755f] text-white" : "border-gray-300"}`}
+            className={`rounded-full border px-4 py-2 ${on ? "border-brand bg-brand text-white" : "border-gray-300"}`}
           >
             {option}
           </button>

@@ -1,19 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRecordMetrics } from "@/lib/events";
 import { AMOUNTS, FOOD_TAGS, checkTime, stillCounting, toInputValue } from "@/lib/records";
 import { supabase } from "@/lib/supabase";
 import { Chips, FreshOnReturn, primaryButton, secondaryButton } from "../components/form";
 
 type Saved = { mealId: string; minutes: number; canStartTimer: boolean };
 
-function MealForm() {
+function MealForm({ initialTime }: { initialTime: string | null }) {
   const router = useRouter();
+  const trackSave = useRecordMetrics("meal");
   const [tags, setTags] = useState<string[]>([]);
   const [amount, setAmount] = useState("");
-  const [time, setTime] = useState(() => toInputValue(new Date()));
+  const [time, setTime] = useState(() => initialTime ?? toInputValue(new Date()));
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +39,7 @@ function MealForm() {
       setBusy(false);
       return;
     }
+    trackSave();
     // 타이머 시간을 못 읽어도 식사는 이미 저장됐습니다.
     const profile = await supabase.from("profiles").select("timer_minutes").single();
     const minutes = profile.data?.timer_minutes ?? 180;
@@ -153,13 +156,23 @@ function MealForm() {
   );
 }
 
+// + 버튼에서 고른 날짜의 시각을 주소(?time=)로 받습니다.
+function Form() {
+  const time = useSearchParams().get("time");
+  return (
+    <FreshOnReturn>
+      <MealForm key={time} initialTime={time} />
+    </FreshOnReturn>
+  );
+}
+
 export default function MealPage() {
   return (
     <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
       <h1 className="text-xl font-bold">식사 기록</h1>
-      <FreshOnReturn>
-        <MealForm />
-      </FreshOnReturn>
+      <Suspense>
+        <Form />
+      </Suspense>
     </main>
   );
 }

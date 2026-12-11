@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand: #5f755f;
+  --color-brand-soft: #e8eee2;
+  --color-meal: #5f755f;
+  --color-symptom: #b9764f;
+  --color-memo: #7b8190;
+}
+
 :root {
   color-scheme: light;
 }

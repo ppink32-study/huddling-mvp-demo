@@ -18,7 +18,7 @@ export default function BottomNav() {
     <>
       {/* 메뉴에 내용이 가려지지 않게 비워 두는 자리 */}
       <div className="h-20" />
-      <nav aria-label="하단 메뉴" className="fixed inset-x-0 bottom-0 border-t border-gray-300 bg-white">
+      <nav aria-label="하단 메뉴" className="fixed inset-x-0 bottom-0 border-t border-gray-300 bg-white pb-[env(safe-area-inset-bottom)]">
         <ul className="mx-auto flex max-w-sm">
           {MENU.map(({ href, label }) => (
             <li key={href} className="flex-1">

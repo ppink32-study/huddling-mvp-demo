@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRecordMetrics } from "@/lib/events";
 import { DAY_MS, SYMPTOM_TYPES, checkTime, elapsedText, toInputValue } from "@/lib/records";
 import { supabase } from "@/lib/supabase";
 import { Chips, FreshOnReturn, primaryButton, secondaryButton } from "../components/form";
 
-function SymptomForm() {
+function SymptomForm({ initialTime }: { initialTime: string | null }) {
+  const trackSave = useRecordMetrics("symptom");
   const [types, setTypes] = useState<string[]>([]);
-  const [time, setTime] = useState(() => toInputValue(new Date()));
+  const [time, setTime] = useState(() => initialTime ?? toInputValue(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // 저장한 뒤 보여줄 문구
@@ -27,6 +30,7 @@ function SymptomForm() {
       setBusy(false);
       return;
     }
+    trackSave();
     // 직전 24시간 안의 가장 최근 식사 (권한 규칙 때문에 내 식사에서만 찾습니다)
     const meal = await supabase
       .from("meals")
@@ -88,13 +92,23 @@ function SymptomForm() {
   );
 }
 
+// + 버튼에서 고른 날짜의 시각을 주소(?time=)로 받습니다.
+function Form() {
+  const time = useSearchParams().get("time");
+  return (
+    <FreshOnReturn>
+      <SymptomForm key={time} initialTime={time} />
+    </FreshOnReturn>
+  );
+}
+
 export default function SymptomPage() {
   return (
     <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
       <h1 className="text-xl font-bold">증상 기록</h1>
-      <FreshOnReturn>
-        <SymptomForm />
-      </FreshOnReturn>
+      <Suspense>
+        <Form />
+      </Suspense>
     </main>
   );
 }

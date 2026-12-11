@@ -1,43 +1,78 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { recordDay, weekOf } from "@/lib/day";
-import { DAY_MS, elapsedText, previousMeal, timeText, type Meal, type Symptom } from "@/lib/records";
+import { recordDay } from "@/lib/day";
+import { DAY_MS, type Meal, type Memo, type Symptom } from "@/lib/records";
 import { supabase } from "@/lib/supabase";
+import AddButton from "./AddButton";
+import Calendar from "./Calendar";
+import Dialog from "./Dialog";
 import { secondaryButton } from "./form";
+import { CloseIcon, TrashIcon } from "./icons";
+import RecordSheet, { TABLE } from "./RecordSheet";
+import Timeline, { type Item } from "./Timeline";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
-const addDays = (day: Date, n: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate() + n);
-
-type Day = { meals: Meal[]; symptoms: Symptom[] };
+type Day = { meals: Meal[]; symptoms: Symptom[]; memos: Memo[] };
 
 /** 기록일 하루: 그날 새벽 4시부터 다음 날 새벽 4시까지 */
 async function fetchDay(day: Date): Promise<Day> {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 4);
-  const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 4);
-  const [meals, symptoms] = await Promise.all([
+  const end = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1, 4).toISOString();
+  const [meals, symptoms, memos] = await Promise.all([
     // 증상과 연결하려고 전날 식사까지 읽습니다.
     supabase
       .from("meals")
       .select("id, eaten_at, tags, amount, name")
       .gte("eaten_at", new Date(start.getTime() - DAY_MS).toISOString())
-      .lt("eaten_at", end.toISOString()),
-    supabase
-      .from("symptoms")
-      .select("id, occurred_at, types")
-      .gte("occurred_at", start.toISOString())
-      .lt("occurred_at", end.toISOString()),
+      .lt("eaten_at", end),
+    supabase.from("symptoms").select("id, occurred_at, types").gte("occurred_at", start.toISOString()).lt("occurred_at", end),
+    supabase.from("memos").select("id, noted_at, content").gte("noted_at", start.toISOString()).lt("noted_at", end),
   ]);
   if (meals.error) throw meals.error;
   if (symptoms.error) throw symptoms.error;
-  return { meals: meals.data, symptoms: symptoms.data };
+  if (memos.error) throw memos.error;
+  return { meals: meals.data, symptoms: symptoms.data, memos: memos.data };
 }
 
-function Timeline({ day }: { day: Date }) {
+function toItems({ meals, symptoms, memos }: Day, day: number): Item[] {
+  return [
+    ...meals
+      .filter((meal) => recordDay(new Date(meal.eaten_at)).getTime() === day)
+      .map((meal): Item => ({ kind: "meal", id: meal.id, at: meal.eaten_at, meal })),
+    ...symptoms.map((symptom): Item => ({ kind: "symptom", id: symptom.id, at: symptom.occurred_at, symptom })),
+    ...memos.map((memo): Item => ({ kind: "memo", id: memo.id, at: memo.noted_at, memo })),
+  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+}
+
+/** 고른 기록을 지웁니다. 지우지 못한 것이 있으면 오류를 던집니다. */
+async function removeItems(items: Item[]) {
+  const results = await Promise.all(
+    (["meal", "symptom", "memo"] as const).map(async (kind) => {
+      const ids = items.filter((item) => item.kind === kind).map((item) => item.id);
+      if (!ids.length) return null;
+      return (await supabase.from(TABLE[kind]).delete().in("id", ids)).error;
+    }),
+  );
+  const failed = results.find((error) => error);
+  if (failed) throw failed;
+}
+
+/** 홈 화면: 제목, 타이머, 달력, 타임라인, + 버튼, 편집 모드 */
+export default function Records({ timer }: { timer: React.ReactNode }) {
+  const [today] = useState(() => recordDay(new Date()));
+  const [day, setDay] = useState(today);
   const key = day.getTime();
   const [result, setResult] = useState<{ key: number; data?: Day; error?: string } | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  // 숫자가 바뀌면 타임라인과 달력을 다시 읽습니다.
+  const [version, setVersion] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [open, setOpen] = useState<Item | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -48,121 +83,170 @@ function Timeline({ day }: { day: Date }) {
     return () => {
       active = false;
     };
-  }, [key, attempt]);
+  }, [key, version]);
 
   // 다른 날짜의 결과는 보여주지 않습니다.
   const current = result?.key === key ? result : null;
-  if (!current) return <p>불러오는 중</p>;
-  if (!current.data) {
-    return (
-      <>
-        <p role="alert" className="text-red-700">
-          기록을 불러오지 못했어요. ({current.error})
-        </p>
-        <button className={secondaryButton} onClick={() => setAttempt((n) => n + 1)}>
-          다시 시도
-        </button>
-      </>
-    );
+  const items = current?.data ? toItems(current.data, key) : [];
+  const chosen = items.filter((item) => selected.has(item.id));
+  const reload = () => setVersion((n) => n + 1);
+
+  function stopEditing() {
+    setEditing(false);
+    setSelected(new Set());
+    setConfirming(false);
+    setDeleteError("");
   }
 
-  const { meals, symptoms } = current.data;
-  const items = [
-    ...meals
-      .filter((meal) => recordDay(new Date(meal.eaten_at)).getTime() === key)
-      .map((meal) => ({ at: meal.eaten_at, meal, symptom: null })),
-    ...symptoms.map((symptom) => ({ at: symptom.occurred_at, meal: null, symptom })),
-  ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-
-  if (items.length === 0) return <p className="text-gray-600">기록이 없어요</p>;
-
-  return (
-    <ol className="flex flex-col gap-2">
-      {items.map(({ at, meal, symptom }) => {
-        if (meal) {
-          return (
-            <li key={meal.id} className="rounded-xl border border-gray-200 p-3">
-              <p className="font-semibold">{timeText(at)} · 식사</p>
-              <p>
-                {meal.tags.join(", ")} · {meal.amount}
-              </p>
-              {meal.name && <p className="text-sm text-gray-600">{meal.name}</p>}
-            </li>
-          );
-        }
-        const before = previousMeal(meals, at);
-        const otherDay = before && recordDay(new Date(before.eaten_at)).getTime() !== key;
-        return (
-          <li key={symptom!.id} className="rounded-xl border border-orange-300 p-3">
-            <p className="font-semibold">{timeText(at)} · 증상</p>
-            <p>{symptom!.types.length ? symptom!.types.join(", ") : "종류를 고르지 않음"}</p>
-            {before && (
-              <p className="text-sm text-gray-600">
-                식사 후 {elapsedText(before.eaten_at, at)}
-                {otherDay && ` (전날 ${timeText(before.eaten_at)} 식사)`}
-              </p>
-            )}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** 주간 캘린더와 선택한 날의 타임라인 */
-export default function Records() {
-  const [today] = useState(() => recordDay(new Date()));
-  const [selected, setSelected] = useState(today);
-  const week = weekOf(selected);
-  const isThisWeek = week.some((day) => day.getTime() === today.getTime());
-
-  function moveWeek(n: number) {
-    const moved = addDays(selected, n * 7);
-    setSelected(moved > today ? today : moved);
+  function selectDay(next: Date) {
+    if (next.getTime() === key) return;
+    stopEditing();
+    setDay(next);
   }
+
+  function press(item: Item) {
+    if (!editing) return setOpen(item);
+    setSelected((now) => {
+      const next = new Set(now);
+      if (!next.delete(item.id)) next.add(item.id);
+      return next;
+    });
+  }
+
+  async function remove() {
+    setBusy(true);
+    setDeleteError("");
+    try {
+      await removeItems(chosen);
+      stopEditing();
+    } catch (e) {
+      // 선택은 그대로 두고 다시 시도할 수 있게 합니다.
+      setDeleteError(`삭제하지 못했어요. (${(e as { message: string }).message})`);
+    }
+    setBusy(false);
+    reload();
+  }
+
+  const isToday = key === today.getTime();
+  const dayName = isToday ? "오늘" : `${day.getMonth() + 1}월 ${day.getDate()}일`;
 
   return (
     <>
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <button className="px-2 py-1" onClick={() => moveWeek(-1)}>
-            ‹ 이전 주
-          </button>
-          <h2 className="font-semibold">
-            {isThisWeek ? "이번 주" : `${week[0].getMonth() + 1}월 ${week[0].getDate()}일 주`}
-          </h2>
-          <button className="px-2 py-1 disabled:opacity-30" disabled={isThisWeek} onClick={() => moveWeek(1)}>
-            다음 주 ›
-          </button>
-        </div>
-        <ol className="grid grid-cols-7 gap-1 text-center">
-          {week.map((day) => {
-            const isSelected = day.getTime() === selected.getTime();
-            const isToday = day.getTime() === today.getTime();
-            return (
-              <li key={day.getTime()}>
-                <button
-                  aria-pressed={isSelected}
-                  aria-current={isToday ? "date" : undefined}
-                  disabled={day > today}
-                  onClick={() => setSelected(day)}
-                  className={`w-full rounded-lg border py-2 disabled:opacity-30 ${isSelected ? "border-black bg-black text-white" : isToday ? "border-black" : "border-gray-300"}`}
-                >
-                  <span className="block text-xs">{WEEKDAYS[day.getDay()]}</span>
-                  <span className="block">{day.getDate()}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+      <header className="flex items-center justify-between">
+        <h1 className="text-xl font-bold">나의 기록</h1>
+        <button
+          className="min-h-11 px-2 disabled:opacity-30"
+          disabled={!editing && items.length === 0}
+          onClick={() => (editing ? stopEditing() : setEditing(true))}
+        >
+          {editing ? "완료" : "편집"}
+        </button>
+      </header>
+
+      {timer}
+
+      <Calendar today={today} selected={day} onSelect={selectDay} version={version} />
+
+      <section aria-label="타임라인" className="flex flex-col gap-3 pb-16">
+        <p className="text-sm text-gray-600">
+          {day.getMonth() + 1}.{day.getDate()} ({WEEKDAYS[day.getDay()]})
+          {current?.data && ` · ${items.length}개 기록`}
+        </p>
+        {!current ? (
+          <p>불러오는 중</p>
+        ) : !current.data ? (
+          <>
+            <p role="alert" className="text-red-700">
+              기록을 불러오지 못했어요. ({current.error})
+            </p>
+            <button className={secondaryButton} onClick={reload}>
+              다시 시도
+            </button>
+          </>
+        ) : items.length === 0 ? (
+          <div className="py-6 text-center">
+            <p className="font-semibold">아직 기록이 없어요.</p>
+            <p className="text-sm text-gray-600">+ 버튼을 눌러 {dayName}의 식사와 증상을 기록해 보세요.</p>
+          </div>
+        ) : (
+          <Timeline
+            items={items}
+            meals={current.data.meals}
+            day={key}
+            editing={editing}
+            selected={selected}
+            onPress={press}
+            onSwipe={(item) => {
+              setEditing(true);
+              setSelected(new Set([item.id]));
+            }}
+          />
+        )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">
-          {selected.getTime() === today.getTime() ? "오늘" : `${selected.getMonth() + 1}월 ${selected.getDate()}일`} 기록
-        </h2>
-        <Timeline day={selected} />
-      </section>
+      {!editing && <AddButton day={day} />}
+
+      {editing && (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-gray-300 bg-white pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex h-16 max-w-sm items-center justify-between px-4">
+            <button aria-label="편집 끝내기" className="flex size-11 items-center justify-center" onClick={stopEditing}>
+              <CloseIcon />
+            </button>
+            <p role="status" className="font-semibold">
+              {chosen.length}개 선택됨
+            </p>
+            <button
+              aria-label="선택한 기록 삭제"
+              className="flex size-11 items-center justify-center text-red-700 disabled:opacity-30"
+              disabled={chosen.length === 0}
+              onClick={() => setConfirming(true)}
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirming && (
+        <Dialog
+          label="삭제 확인"
+          onClose={() => !busy && setConfirming(false)}
+          className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-0"
+        >
+          <div className="flex flex-col gap-3 p-4">
+            <p className="font-bold">선택한 기록 {chosen.length}개를 삭제할까요?</p>
+            <p className="text-sm text-gray-600">삭제한 기록은 복구할 수 없으며 관련 통계도 변경돼요.</p>
+            {deleteError && (
+              <p role="alert" className="text-sm text-red-700">
+                {deleteError}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-3">
+              <button className={secondaryButton} disabled={busy} onClick={() => setConfirming(false)}>
+                취소
+              </button>
+              <button
+                className="rounded-xl bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-40"
+                disabled={busy}
+                onClick={remove}
+              >
+                {busy ? "삭제 중" : deleteError ? "다시 시도" : "삭제"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {open && (
+        <RecordSheet
+          item={open}
+          onClose={() => setOpen(null)}
+          onChanged={() => {
+            setOpen(null);
+            reload();
+          }}
+        />
+      )}
     </>
   );
 }
