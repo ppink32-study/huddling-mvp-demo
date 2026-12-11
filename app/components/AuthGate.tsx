@@ -91,7 +91,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
         </>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <h1 className="text-xl font-bold">소화 기록</h1>
+          <h1 className="text-xl font-bold">Mealu</h1>
           <input className={input} type="email" name="email" required autoComplete="email" placeholder="이메일" aria-label="이메일" />
           <input className={input} type="password" name="password" required minLength={6} autoComplete="current-password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" />
           {formError && (
