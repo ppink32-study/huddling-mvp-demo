@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AuthGate from "./components/AuthGate";
+import ConsentGate from "./components/ConsentGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,7 +12,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
       <body>
-        <AuthGate>{children}</AuthGate>
+        <AuthGate>
+          <ConsentGate>{children}</ConsentGate>
+        </AuthGate>
       </body>
     </html>
   );
