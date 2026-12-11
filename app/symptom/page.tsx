@@ -1,5 +1,100 @@
-import ComingSoon from "../components/ComingSoon";
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { DAY_MS, SYMPTOM_TYPES, checkTime, elapsedText, toInputValue } from "@/lib/records";
+import { supabase } from "@/lib/supabase";
+import { Chips, FreshOnReturn, primaryButton, secondaryButton } from "../components/form";
+
+function SymptomForm() {
+  const [types, setTypes] = useState<string[]>([]);
+  const [time, setTime] = useState(() => toInputValue(new Date()));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // 저장한 뒤 보여줄 문구
+  const [result, setResult] = useState("");
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const checked = checkTime(time);
+    if ("problem" in checked) return setError(checked.problem);
+
+    setBusy(true);
+    setError("");
+    const saved = await supabase.from("symptoms").insert({ occurred_at: checked.iso, types });
+    if (saved.error) {
+      setError(`저장하지 못했어요. (${saved.error.message})`);
+      setBusy(false);
+      return;
+    }
+    // 직전 24시간 안의 가장 최근 식사 (권한 규칙 때문에 내 식사에서만 찾습니다)
+    const meal = await supabase
+      .from("meals")
+      .select("eaten_at")
+      .lte("eaten_at", checked.iso)
+      .gte("eaten_at", new Date(new Date(checked.iso).getTime() - DAY_MS).toISOString())
+      .order("eaten_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (meal.error) setResult("식사 기록은 불러오지 못했어요.");
+    else if (meal.data) setResult(`마지막 식사 기록 후 ${elapsedText(meal.data.eaten_at, checked.iso)}`);
+    else setResult("연결할 식사 기록이 없어요");
+    setBusy(false);
+  }
+
+  if (result) {
+    return (
+      <>
+        <p role="status">증상을 기록했어요.</p>
+        <p className="text-lg font-bold">{result}</p>
+        <Link href="/" className={secondaryButton}>
+          홈으로
+        </Link>
+      </>
+    );
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-5">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 font-semibold">어떤 불편함이 있나요? (선택)</legend>
+        <Chips
+          options={SYMPTOM_TYPES}
+          selected={types}
+          onToggle={(type) => setTypes((now) => (now.includes(type) ? now.filter((t) => t !== type) : [...now, type]))}
+        />
+      </fieldset>
+
+      <label className="flex flex-col gap-2 font-semibold">
+        느낀 시각
+        <input
+          type="datetime-local"
+          required
+          value={time}
+          onChange={(e) => setTime(e.target.value)}
+          className="rounded-lg border border-gray-400 bg-white px-3 py-2 font-normal"
+        />
+      </label>
+
+      <button className={primaryButton} disabled={busy}>
+        {busy ? "저장 중" : "저장"}
+      </button>
+      {error && (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
 
 export default function SymptomPage() {
-  return <ComingSoon title="증상 기록" />;
+  return (
+    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
+      <h1 className="text-xl font-bold">증상 기록</h1>
+      <FreshOnReturn>
+        <SymptomForm />
+      </FreshOnReturn>
+    </main>
+  );
 }
