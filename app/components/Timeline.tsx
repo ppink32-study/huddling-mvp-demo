@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { recordDay } from "@/lib/day";
-import { elapsedText, mealKind, previousMeal, timeText, type Meal, type Memo, type Symptom } from "@/lib/records";
-import { CheckIcon, ClockIcon, MealIcon, MemoIcon, SymptomIcon } from "./icons";
+import { LEVELS, elapsedText, mealKind, previousMeal, timeText, type Meal, type Memo, type Symptom } from "@/lib/records";
+import { CheckIcon, MealIcon, MemoIcon, SymptomIcon } from "./icons";
 
 export type Item =
   | { kind: "meal"; id: string; at: string; meal: Meal }
@@ -11,9 +11,9 @@ export type Item =
   | { kind: "memo"; id: string; at: string; memo: Memo };
 
 const STYLE = {
-  meal: { Icon: MealIcon, className: "bg-meal" },
-  symptom: { Icon: SymptomIcon, className: "bg-symptom" },
-  memo: { Icon: MemoIcon, className: "bg-memo" },
+  meal: { Icon: MealIcon, className: "bg-meal text-white" },
+  symptom: { Icon: SymptomIcon, className: "bg-symptom text-white" },
+  memo: { Icon: MemoIcon, className: "bg-memo text-white" },
 };
 
 /** 두 기록 사이의 시간. 화면에 보이는 분 단위로 계산합니다. */
@@ -79,6 +79,8 @@ function Card({
   const swiped = useRef(false);
   const { Icon, className } = STYLE[item.kind];
   const { title, body } = content(item, meals, day);
+  // 속 상태를 고른 증상은 아이콘 대신 그 얼굴을 보여줍니다.
+  const level = item.kind === "symptom" && item.symptom.level ? LEVELS[item.symptom.level - 1] : null;
 
   return (
     <button
@@ -106,24 +108,29 @@ function Card({
       onPointerCancel={() => (start.current = null)}
       onPointerUp={() => (start.current = null)}
       // 위아래 스크롤은 브라우저에 맡기고 좌우 밀기만 받습니다.
-      className={`flex w-full touch-pan-y select-none items-start gap-3 rounded-xl p-3 text-left ${checked ? "bg-brand-soft" : ""}`}
+      className="flex w-full touch-pan-y select-none items-center gap-3 rounded-2xl bg-gray-50 px-4 py-4 text-left"
     >
-      <span className={`flex size-11 shrink-0 items-center justify-center rounded-full text-white ${className}`}>
-        <Icon />
-      </span>
-      <span className="min-w-0 flex-1 break-words">
-        <span className="block font-bold">{title}</span>
-        <span className="block text-sm text-gray-600">{body}</span>
-      </span>
-      <span className="shrink-0 text-sm tabular-nums">{timeText(item.at)}</span>
-      {editing && (
+      {/* 평소에는 종류 아이콘, 편집 중에는 선택 표시 */}
+      {editing ? (
         <span
           aria-hidden
-          className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 ${checked ? "border-brand bg-brand text-white" : "border-gray-400"}`}
+          className={`flex size-8 shrink-0 items-center justify-center rounded-full ${checked ? "bg-brand text-white" : "border-2 border-gray-300 bg-white"}`}
         >
           {checked && <CheckIcon className="size-4" />}
         </span>
+      ) : level ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={level.face} alt={`속 상태 ${level.label}`} className="size-8 shrink-0 rounded-full" />
+      ) : (
+        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${className}`}>
+          <Icon className="size-4" />
+        </span>
       )}
+      <span className="min-w-0 flex-1 break-words">
+        <span className="block text-t5 font-medium">{title}</span>
+        <span className="block text-t3 text-gray-500">{body}</span>
+      </span>
+      <span className="shrink-0 self-start text-t2 text-gray-500 tabular-nums">{timeText(item.at)}</span>
     </button>
   );
 }
@@ -151,8 +158,7 @@ export default function Timeline({
       {items.map((item, i) => (
         <li key={item.id}>
           {i > 0 && (
-            <p className="ml-8 flex items-center gap-2 border-l-2 border-gray-200 py-2 pl-3 text-sm text-gray-600">
-              <ClockIcon className="size-4" />
+            <p className="ml-8 border-l border-gray-200 py-2 pl-4 text-t2 text-gray-500">
               {intervalText(items[i - 1].at, item.at)}
             </p>
           )}

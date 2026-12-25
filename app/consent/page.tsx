@@ -4,8 +4,7 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "../components/AuthGate";
 import { useMarkConsented } from "../components/ConsentGate";
-
-const button = "w-full rounded-lg border border-black px-4 py-3 font-semibold disabled:opacity-40";
+import { primaryButton, secondaryButton } from "../components/form";
 
 // 동의 문구는 아직 확정 전인 초안입니다.
 export default function ConsentPage() {
@@ -28,11 +27,11 @@ export default function ConsentPage() {
   }
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
-      <h1 className="text-xl font-bold">건강 정보 수집 동의</h1>
+    <main data-plain className="mx-auto flex max-w-sm flex-col gap-4 px-5 py-8">
+      <h1 className="text-t10 font-bold">건강 정보 수집 동의</h1>
 
       <section>
-        <h2 className="font-semibold">저장하는 것</h2>
+        <h2 className="text-t6 font-bold">저장하는 것</h2>
         <ul className="list-disc pl-5">
           <li>이메일 주소</li>
           <li>식사 기록 (먹은 시각, 음식 유형, 양, 음식 이름)</li>
@@ -42,16 +41,16 @@ export default function ConsentPage() {
       </section>
 
       <section>
-        <h2 className="font-semibold">보는 사람</h2>
+        <h2 className="text-t6 font-bold">보는 사람</h2>
         <p>다른 이용자는 내 기록을 볼 수 없어요. 의료진이나 가족에게 공유하는 기능도 없어요.</p>
       </section>
 
       <section>
-        <h2 className="font-semibold">알아 두세요</h2>
+        <h2 className="text-t6 font-bold">알아 두세요</h2>
         <p>이 서비스는 의료 판단을 대신하지 않아요. 진단이나 치료는 의료진과 상담해 주세요.</p>
       </section>
 
-      <button className={`${button} bg-black text-white`} onClick={agree} disabled={saving}>
+      <button className={primaryButton} onClick={agree} disabled={saving}>
         {saving ? "저장 중" : "동의하고 시작"}
       </button>
       {error && (
@@ -59,7 +58,7 @@ export default function ConsentPage() {
           저장하지 못했어요. 다시 눌러 주세요. ({error})
         </p>
       )}
-      <button className={button} onClick={() => supabase.auth.signOut({ scope: "local" })} disabled={saving}>
+      <button className={secondaryButton} onClick={() => supabase.auth.signOut({ scope: "local" })} disabled={saving}>
         로그아웃
       </button>
     </main>

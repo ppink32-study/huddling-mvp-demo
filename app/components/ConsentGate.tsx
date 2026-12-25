@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "./AuthGate";
+import { secondaryButton } from "./form";
 
 const MarkConsentedContext = createContext<() => void>(() => {});
 
@@ -53,7 +54,7 @@ export default function ConsentGate({ children }: { children: React.ReactNode })
         <p role="alert" className="text-red-700">
           불러오지 못했어요. ({current.error})
         </p>
-        <button className="w-full rounded-lg border border-black px-4 py-3 font-semibold" onClick={() => window.location.reload()}>
+        <button className={secondaryButton} onClick={() => window.location.reload()}>
           다시 시도
         </button>
       </main>

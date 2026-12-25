@@ -7,6 +7,7 @@ import { useRecordMetrics } from "@/lib/events";
 import { AMOUNTS, FOOD_TAGS, checkTime, stillCounting, toInputValue } from "@/lib/records";
 import { supabase } from "@/lib/supabase";
 import { Chips, FreshOnReturn, primaryButton, secondaryButton } from "../components/form";
+import PageHeader from "../components/PageHeader";
 
 type Saved = { mealId: string; minutes: number; canStartTimer: boolean };
 
@@ -71,7 +72,7 @@ function MealForm({ initialTime }: { initialTime: string | null }) {
       setBusy(false);
       return;
     }
-    router.push("/");
+    router.push("/timer");
   }
 
   const errorMessage = error && (
@@ -114,7 +115,7 @@ function MealForm({ initialTime }: { initialTime: string | null }) {
   return (
     <form onSubmit={save} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-semibold">무엇을 드셨나요?</legend>
+        <legend className="mb-2 text-t4 font-bold">무엇을 드셨나요?</legend>
         <Chips
           options={FOOD_TAGS}
           selected={tags}
@@ -123,28 +124,28 @@ function MealForm({ initialTime }: { initialTime: string | null }) {
       </fieldset>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-semibold">평소보다 얼마나 드셨나요?</legend>
+        <legend className="mb-2 text-t4 font-bold">평소보다 얼마나 드셨나요?</legend>
         <Chips options={AMOUNTS} selected={[amount]} onToggle={setAmount} />
       </fieldset>
 
-      <label className="flex flex-col gap-2 font-semibold">
+      <label className="flex flex-col gap-2 text-t4 font-bold">
         다 먹은 시각
         <input
           type="datetime-local"
           required
           value={time}
           onChange={(e) => setTime(e.target.value)}
-          className="rounded-lg border border-gray-400 bg-white px-3 py-2 font-normal"
+          className="min-h-12 rounded-xl bg-gray-100 px-4 py-2 text-t5 font-normal"
         />
       </label>
 
-      <label className="flex flex-col gap-2 font-semibold">
+      <label className="flex flex-col gap-2 text-t4 font-bold">
         음식 이름 (선택)
         <input
           value={name}
           maxLength={100}
           onChange={(e) => setName(e.target.value)}
-          className="rounded-lg border border-gray-400 bg-white px-3 py-2 font-normal"
+          className="min-h-12 rounded-xl bg-gray-100 px-4 py-2 text-t5 font-normal"
         />
       </label>
 
@@ -168,8 +169,8 @@ function Form() {
 
 export default function MealPage() {
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
-      <h1 className="text-xl font-bold">식사 기록</h1>
+    <main data-plain className="mx-auto flex max-w-sm flex-col gap-6 px-5 py-3">
+      <PageHeader title="식사 기록" />
       <Suspense>
         <Form />
       </Suspense>

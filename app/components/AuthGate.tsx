@@ -3,6 +3,7 @@
 import type { User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { primaryButton, secondaryButton } from "./form";
 
 const UserContext = createContext<User | null>(null);
 
@@ -13,8 +14,7 @@ export function useUser(): User {
   return user;
 }
 
-const input = "w-full rounded-lg border border-gray-400 px-3 py-3";
-const button = "w-full rounded-lg border border-black px-4 py-3 font-semibold disabled:opacity-40";
+const input = "min-h-13 w-full rounded-xl bg-gray-100 px-4 text-t5";
 
 // 자주 나오는 오류는 우리말로 바꿔 보여줍니다.
 const MESSAGES: Record<string, string> = {
@@ -77,7 +77,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
+    <main data-plain className="mx-auto flex max-w-sm flex-col gap-4 px-5 py-12">
       {user === undefined ? (
         <p>불러오는 중</p>
       ) : loadError ? (
@@ -85,13 +85,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           <p role="alert" className="text-red-700">
             불러오지 못했어요. ({loadError})
           </p>
-          <button className={button} onClick={() => window.location.reload()}>
+          <button className={secondaryButton} onClick={() => window.location.reload()}>
             다시 시도
           </button>
         </>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-3">
-          <h1 className="text-xl font-bold">Mealu</h1>
+          <h1 className="text-t10 font-bold">Mealu</h1>
           <input className={input} type="email" name="email" required autoComplete="email" placeholder="이메일" aria-label="이메일" />
           <input className={input} type="password" name="password" required minLength={6} autoComplete="current-password" placeholder="비밀번호 (6자 이상)" aria-label="비밀번호" />
           {formError && (
@@ -100,10 +100,10 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             </p>
           )}
           {/* 첫 번째 버튼이 Enter 키의 기본 동작입니다. */}
-          <button className={`${button} bg-black text-white`} value="login" disabled={busy}>
+          <button className={primaryButton} value="login" disabled={busy}>
             로그인
           </button>
-          <button className={button} value="signup" disabled={busy}>
+          <button className={secondaryButton} value="signup" disabled={busy}>
             회원가입
           </button>
         </form>

@@ -2,8 +2,8 @@
 
 import { Fragment, useLayoutEffect, useState } from "react";
 
-export const primaryButton = "rounded-xl bg-brand px-4 py-3 text-center font-semibold text-white disabled:opacity-40";
-export const secondaryButton = "rounded-xl border border-gray-300 px-4 py-3 text-center disabled:opacity-40";
+export const primaryButton = "flex min-h-13 items-center justify-center rounded-xl bg-brand px-4 py-3 text-center text-t5 font-bold text-white disabled:bg-gray-200 disabled:text-disabled";
+export const secondaryButton = "flex min-h-13 items-center justify-center rounded-xl bg-gray-100 px-4 py-3 text-center text-t5 font-bold disabled:text-disabled";
 
 /** 눌러서 고르는 선택지 */
 export function Chips({ options, selected, onToggle }: { options: string[]; selected: string[]; onToggle: (option: string) => void }) {
@@ -17,7 +17,7 @@ export function Chips({ options, selected, onToggle }: { options: string[]; sele
             type="button"
             aria-pressed={on}
             onClick={() => onToggle(option)}
-            className={`rounded-full border px-4 py-2 ${on ? "border-brand bg-brand text-white" : "border-gray-300"}`}
+            className={`min-h-10 rounded-full border px-4 py-2 text-t4 font-medium ${on ? "border-brand bg-brand text-white" : "border-gray-300"}`}
           >
             {option}
           </button>

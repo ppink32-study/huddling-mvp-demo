@@ -4,13 +4,18 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useRecordMetrics } from "@/lib/events";
-import { DAY_MS, SYMPTOM_TYPES, checkTime, elapsedText, toInputValue } from "@/lib/records";
+import { DAY_MS, SYMPTOM_TYPES, checkTime, elapsedText, noLevelColumn, toInputValue } from "@/lib/records";
 import { supabase } from "@/lib/supabase";
 import { Chips, FreshOnReturn, primaryButton, secondaryButton } from "../components/form";
+import LevelPicker from "../components/LevelPicker";
+import PageHeader from "../components/PageHeader";
 
 function SymptomForm({ initialTime }: { initialTime: string | null }) {
   const trackSave = useRecordMetrics("symptom");
   const [types, setTypes] = useState<string[]>([]);
+  const [level, setLevel] = useState<number | null>(null);
+  // 저장은 됐지만 단계는 빠졌을 때
+  const [levelLost, setLevelLost] = useState(false);
   const [time, setTime] = useState(() => initialTime ?? toInputValue(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,7 +29,12 @@ function SymptomForm({ initialTime }: { initialTime: string | null }) {
 
     setBusy(true);
     setError("");
-    const saved = await supabase.from("symptoms").insert({ occurred_at: checked.iso, types });
+    const row = { occurred_at: checked.iso, types };
+    let saved = await supabase.from("symptoms").insert({ ...row, level: level ?? undefined });
+    if (saved.error && level && noLevelColumn(saved.error)) {
+      saved = await supabase.from("symptoms").insert(row);
+      setLevelLost(!saved.error);
+    }
     if (saved.error) {
       setError(`저장하지 못했어요. (${saved.error.message})`);
       setBusy(false);
@@ -50,7 +60,8 @@ function SymptomForm({ initialTime }: { initialTime: string | null }) {
     return (
       <>
         <p role="status">증상을 기록했어요.</p>
-        <p className="text-lg font-bold">{result}</p>
+        {levelLost && <p className="text-t4 text-red-700">속 상태 단계는 아직 저장할 수 없어 빼고 기록했어요.</p>}
+        <p className="text-t6 font-bold">{result}</p>
         <Link href="/" className={secondaryButton}>
           홈으로
         </Link>
@@ -59,9 +70,14 @@ function SymptomForm({ initialTime }: { initialTime: string | null }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-5">
+    <form onSubmit={save} className="flex flex-col gap-7">
+      <fieldset>
+        <legend className="mb-4 text-t4 font-bold">지금 속은 어때요?</legend>
+        <LevelPicker value={level} onChange={setLevel} />
+      </fieldset>
+
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 font-semibold">어떤 불편함이 있나요? (선택)</legend>
+        <legend className="mb-2 text-t4 font-bold">어떤 불편함이 있나요?</legend>
         <Chips
           options={SYMPTOM_TYPES}
           selected={types}
@@ -69,14 +85,14 @@ function SymptomForm({ initialTime }: { initialTime: string | null }) {
         />
       </fieldset>
 
-      <label className="flex flex-col gap-2 font-semibold">
+      <label className="flex flex-col gap-2 text-t4 font-bold">
         느낀 시각
         <input
           type="datetime-local"
           required
           value={time}
           onChange={(e) => setTime(e.target.value)}
-          className="rounded-lg border border-gray-400 bg-white px-3 py-2 font-normal"
+          className="min-h-12 rounded-xl bg-gray-100 px-4 py-2 text-t5 font-normal"
         />
       </label>
 
@@ -104,8 +120,8 @@ function Form() {
 
 export default function SymptomPage() {
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-4 p-6">
-      <h1 className="text-xl font-bold">증상 기록</h1>
+    <main data-plain className="mx-auto flex max-w-sm flex-col gap-6 px-5 py-3">
+      <PageHeader title="증상 기록" />
       <Suspense>
         <Form />
       </Suspense>

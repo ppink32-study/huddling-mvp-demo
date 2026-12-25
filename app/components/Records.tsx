@@ -27,7 +27,7 @@ async function fetchDay(day: Date): Promise<Day> {
       .select("id, eaten_at, tags, amount, name")
       .gte("eaten_at", new Date(start.getTime() - DAY_MS).toISOString())
       .lt("eaten_at", end),
-    supabase.from("symptoms").select("id, occurred_at, types").gte("occurred_at", start.toISOString()).lt("occurred_at", end),
+    supabase.from("symptoms").select("*").gte("occurred_at", start.toISOString()).lt("occurred_at", end),
     supabase.from("memos").select("id, noted_at, content").gte("noted_at", start.toISOString()).lt("noted_at", end),
   ]);
   if (meals.error) throw meals.error;
@@ -133,9 +133,9 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
   return (
     <>
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-bold">나의 기록</h1>
+        <h1 className="text-t8 font-bold">나의 기록</h1>
         <button
-          className="min-h-11 px-2 disabled:opacity-30"
+          className="min-h-9 rounded-full bg-gray-50 px-4 text-t4 font-medium disabled:text-disabled"
           disabled={!editing && items.length === 0}
           onClick={() => (editing ? stopEditing() : setEditing(true))}
         >
@@ -148,10 +148,13 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
       <Calendar today={today} selected={day} onSelect={selectDay} version={version} />
 
       <section aria-label="타임라인" className="flex flex-col gap-3 pb-16">
-        <p className="text-sm text-gray-600">
-          {day.getMonth() + 1}.{day.getDate()} ({WEEKDAYS[day.getDay()]})
-          {current?.data && ` · ${items.length}개 기록`}
-        </p>
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-t6 font-bold">
+            {day.getMonth() + 1}월 {day.getDate()}일{" "}
+            <span className="text-t4 font-normal text-gray-500">({WEEKDAYS[day.getDay()]})</span>
+          </h2>
+          {current?.data && <p className="text-t4 text-gray-500">{items.length}개 기록</p>}
+        </div>
         {!current ? (
           <p>불러오는 중</p>
         ) : !current.data ? (
@@ -164,9 +167,9 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
             </button>
           </>
         ) : items.length === 0 ? (
-          <div className="py-6 text-center">
-            <p className="font-semibold">아직 기록이 없어요.</p>
-            <p className="text-sm text-gray-600">+ 버튼을 눌러 {dayName}의 식사와 증상을 기록해 보세요.</p>
+          <div className="rounded-2xl border-2 border-dashed border-gray-200 px-5 py-8 text-center">
+            <p className="text-t4 font-medium text-gray-500">아직 기록이 없어요.</p>
+            <p className="text-t3 text-gray-500">+ 버튼을 눌러 {dayName}의 식사와 증상을 기록해 보세요.</p>
           </div>
         ) : (
           <Timeline
@@ -192,7 +195,7 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
             <button aria-label="편집 끝내기" className="flex size-11 items-center justify-center" onClick={stopEditing}>
               <CloseIcon />
             </button>
-            <p role="status" className="font-semibold">
+            <p role="status" className="font-bold">
               {chosen.length}개 선택됨
             </p>
             <button
@@ -215,9 +218,9 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
         >
           <div className="flex flex-col gap-3 p-4">
             <p className="font-bold">선택한 기록 {chosen.length}개를 삭제할까요?</p>
-            <p className="text-sm text-gray-600">삭제한 기록은 복구할 수 없으며 관련 통계도 변경돼요.</p>
+            <p className="text-t4 text-gray-600">삭제한 기록은 복구할 수 없으며 관련 통계도 변경돼요.</p>
             {deleteError && (
-              <p role="alert" className="text-sm text-red-700">
+              <p role="alert" className="text-t4 text-red-700">
                 {deleteError}
               </p>
             )}
@@ -226,7 +229,7 @@ export default function Records({ timer }: { timer: React.ReactNode }) {
                 취소
               </button>
               <button
-                className="rounded-xl bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-40"
+                className="min-h-13 rounded-xl bg-red-700 px-4 py-3 font-bold text-white disabled:opacity-40"
                 disabled={busy}
                 onClick={remove}
               >

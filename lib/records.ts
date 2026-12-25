@@ -8,7 +8,16 @@ export const AMOUNTS = ["적게", "적당히", "많이"];
 export const SYMPTOM_TYPES = ["속쓰림", "신물 올라옴", "더부룩함", "목 이물감", "트림", "기타"];
 
 export type Meal = { id: string; eaten_at: string; tags: string[]; amount: string; name: string | null };
-export type Symptom = { id: string; occurred_at: string; types: string[] };
+export type Symptom = { id: string; occurred_at: string; types: string[]; level?: number | null };
+
+/** 속 상태 4단계. 저장하는 값은 순서대로 1~4입니다. */
+export const LEVELS = ["편안", "보통", "불편", "심각"].map((label, i) => ({
+  label,
+  face: `/characters/${["green", "yellow", "orange", "red"][i]}.svg`,
+}));
+
+/** DB에 level 칸을 아직 만들지 않았을 때의 오류 */
+export const noLevelColumn = (error: { code?: string }) => error.code === "PGRST204";
 export type Memo = { id: string; noted_at: string; content: string };
 
 /** 아침·점심·저녁·간식은 저장하지 않고 먹은 시각으로 정합니다. */

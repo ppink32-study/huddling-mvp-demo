@@ -43,7 +43,7 @@ export default function AddButton({ day }: { day: Date }) {
       <div className={`${place} flex flex-col items-end gap-3`}>
         {MENU.map(({ href, label, Icon, className }) => (
           <button key={href} className="flex items-center gap-3" onClick={() => go(href)}>
-            <span className="rounded-lg bg-white px-3 py-2 font-semibold shadow">{label}</span>
+            <span className="rounded-full bg-white px-4 py-2 font-bold shadow">{label}</span>
             <span className={`mr-1.5 flex size-11 items-center justify-center rounded-full text-white ${className}`}>
               <Icon />
             </span>

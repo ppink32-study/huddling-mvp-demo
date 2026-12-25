@@ -42,15 +42,17 @@ function TimerDefault() {
   }
 
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">타이머</h2>
+    <section className="flex flex-col gap-3 border-t border-gray-100 py-5">
+      <h2 className="text-t6 font-bold">타이머</h2>
       {minutes === null ? (
         !error && <p>불러오는 중</p>
       ) : (
-        <MinuteSelect label="타이머 기본 시간" value={minutes} onChange={change} />
+        <div className="rounded-2xl bg-gray-50 px-4 py-2">
+          <MinuteSelect label="타이머 기본 시간" value={minutes} onChange={change} />
+        </div>
       )}
       {message && (
-        <p role="status" className="text-sm text-gray-600">
+        <p role="status" className="text-t4 text-gray-600">
           {message}
         </p>
       )}
@@ -88,9 +90,9 @@ function Account() {
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">계정</h2>
-      <p>{user.email}</p>
+    <section className="flex flex-col gap-3 border-t border-gray-100 py-5">
+      <h2 className="text-t6 font-bold">계정</h2>
+      <p className="rounded-2xl bg-gray-50 px-4 py-4">{user.email}</p>
       <button className={secondaryButton} disabled={busy} onClick={signOut}>
         로그아웃
       </button>
@@ -98,7 +100,7 @@ function Account() {
         <div className="flex flex-col gap-3 rounded-xl border border-red-700 p-3">
           <p>계정과 모든 기록이 바로 지워지고 되돌릴 수 없어요. 삭제할까요?</p>
           <button
-            className="rounded-xl bg-red-700 px-4 py-3 font-semibold text-white disabled:opacity-40"
+            className="min-h-13 rounded-xl bg-red-700 px-4 py-3 font-bold text-white disabled:opacity-40"
             disabled={busy}
             onClick={deleteAccount}
           >
@@ -124,8 +126,8 @@ function Account() {
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex max-w-sm flex-col gap-6 p-6">
-      <h1 className="text-xl font-bold">설정</h1>
+    <main className="mx-auto flex max-w-sm flex-col px-5 py-5">
+      <h1 className="pb-4 text-t8 font-bold">설정</h1>
       <TimerDefault />
       <Account />
     </main>
