@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>Mealu 키스크린</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  @page { size: 2000px 1010px; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { width: 2000px; height: 1010px; overflow: hidden; background: #ececee; color: #17181a;
+         font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { margin: 0 33px; height: 106px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d6d6da; }
+  h1 { font-size: 34px; letter-spacing: -0.5px; }
+  header p { font-size: 18px; color: #6f737a; }
+  main { display: grid; grid-template-columns: repeat(5, 355px); justify-content: space-between; padding: 38px 33px 0; }
+  .shot { width: 355px; height: 769px; border-radius: 26px; overflow: hidden; background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.08); }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  h2 { margin-top: 22px; font-size: 21px; }
+  h2 b { margin-right: 10px; }
+  figcaption p { margin-top: 6px; font-size: 16px; color: #6f737a; }
+  img[src="screens/1-home.jpg"] { width: calc(100% + 4px); max-width: none; }
+</style>
+<header><h1>Mealu · 식사와 증상 기록 · 키스크린 5개</h1><p>모바일 · 예시 데이터</p></header>
+<main>
+  <figure><div class="shot"><img src="screens/1-home.jpg" alt="홈 화면"></div><figcaption><h2><b>1</b>홈</h2><p>하루 기록을 달력과 타임라인으로</p></figcaption></figure>
+  <figure><div class="shot"><img src="screens/2-meal.jpg" alt="식사 기록 화면"></div><figcaption><h2><b>2</b>식사 기록</h2><p>음식 유형과 양을 눌러서 고르기</p></figcaption></figure>
+  <figure><div class="shot"><img src="screens/3-timer.jpg" alt="식후 타이머 화면"></div><figcaption><h2><b>3</b>식후 타이머</h2><p>남은 시간을 색과 표정으로</p></figcaption></figure>
+  <figure><div class="shot"><img src="screens/4-symptom.jpg" alt="증상 기록 화면"></div><figcaption><h2><b>4</b>증상 기록</h2><p>불편했던 때를 바로 남기기</p></figcaption></figure>
+  <figure><div class="shot"><img src="screens/5-report.jpg" alt="주간 리포트 화면"></div><figcaption><h2><b>5</b>주간 리포트</h2><p>식사와 증상의 패턴을 한눈에</p></figcaption></figure>
+</main>
